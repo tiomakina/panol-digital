@@ -1,7 +1,7 @@
 services:
   # Base de datos PostgreSQL 16
   db:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: panol_db
@@ -27,7 +27,7 @@ services:
 
   # Redis para cache y Celery
   redis:
-    image: redis:7-alpine
+    image: redis:7.2.14-alpine
     restart: unless-stopped
     # Autenticación obligatoria: sin contraseña cualquier contenedor
     # comprometido en la misma red Docker podría leer/escribir la caché
@@ -248,7 +248,7 @@ services:
 
   # Nginx reverse proxy
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27.3-alpine
     restart: unless-stopped
     ports:
       - "80:80"
