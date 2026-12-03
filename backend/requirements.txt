@@ -2,7 +2,7 @@
 # ====================================
 
 # Framework principal
-fastapi==0.110.0
+fastapi==0.115.0
 uvicorn[standard]==0.27.1
 python-multipart==0.0.31   # fix PYSEC-2026-3036/3037/3038/3039/3040
 
@@ -17,7 +17,7 @@ pydantic-settings==2.2.1
 email-validator==2.1.1
 
 # Autenticación
-python-jose[cryptography]==3.4.0  # fix PYSEC-2024-232/233, PYSEC-2025-185
+PyJWT[crypto]==2.8.0              # reemplaza python-jose (CVE-2025-61152 alg=none bypass)
 passlib[bcrypt]==1.7.4
 pyotp==2.9.0
 # passlib 1.7.4 está sin mantenimiento y su auto-detección de bcrypt se
