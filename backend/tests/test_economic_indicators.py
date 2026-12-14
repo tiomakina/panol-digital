@@ -14,7 +14,7 @@ from app.services import economic_indicators_service as svc
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -124,8 +124,8 @@ async def test_economic_indicators_endpoint_requires_login(client):
 
 
 async def test_economic_indicators_endpoint_returns_data(client, monkeypatch):
-    await _create_user("meca_ind@test.com", "Clave123!", UserRole.mecanico)
-    token = await _login(client, "meca_ind@test.com", "Clave123!")
+    await _create_user("meca_ind@test.com", "Clave1234!", UserRole.mecanico)
+    token = await _login(client, "meca_ind@test.com", "Clave1234!")
 
     # OJO: httpx.AsyncClient.get es un método de clase compartido — el
     # cliente de prueba (`client`, que le pega a la app vía ASGITransport)

@@ -9,7 +9,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -25,9 +25,9 @@ def _auth(token: str) -> dict:
 
 async def _seed_toolbox_with_two_tools() -> tuple[int, int, int]:
     async with AsyncSessionLocal() as db:
-        toolbox = Toolbox(name="Caja Auditoría QA")
-        tool_a = Tool(name="Llave Francesa", status=ToolStatus.en_caja)
-        tool_b = Tool(name="Destornillador Phillips", status=ToolStatus.en_caja)
+        toolbox = Toolbox(name="Caja Auditoría QA", tenant_id="test")
+        tool_a = Tool(name="Llave Francesa", tenant_id="test", status=ToolStatus.en_caja)
+        tool_b = Tool(name="Destornillador Phillips", tenant_id="test", status=ToolStatus.en_caja)
         db.add_all([toolbox, tool_a, tool_b])
         await db.flush()
         db.add_all([
@@ -42,8 +42,8 @@ async def test_audit_lifecycle_bueno_and_faltante(client):
     # Auditar es Encargado+ desde el pedido del cliente de restringir Cajas —
     # un Mecánico ya no puede crear/editar auditorías (ver
     # test_mecanico_cannot_audit_but_can_view_completed_ones más abajo).
-    await _create_user("enc_aud@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "enc_aud@test.com", "Clave123!")
+    await _create_user("enc_aud@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "enc_aud@test.com", "Clave1234!")
     toolbox_id, tool_a_id, tool_b_id = await _seed_toolbox_with_two_tools()
 
     created = await client.post("/api/v1/toolbox-audits", json={"toolbox_id": toolbox_id}, headers=_auth(token))
@@ -101,8 +101,8 @@ async def test_audit_lifecycle_bueno_and_faltante(client):
 
 
 async def test_send_audit_item_to_maintenance_removes_from_toolbox(client):
-    await _create_user("enc_aud2@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "enc_aud2@test.com", "Clave123!")
+    await _create_user("enc_aud2@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "enc_aud2@test.com", "Clave1234!")
     toolbox_id, tool_a_id, tool_b_id = await _seed_toolbox_with_two_tools()
 
     created = await client.post("/api/v1/toolbox-audits", json={"toolbox_id": toolbox_id}, headers=_auth(token))
@@ -158,10 +158,10 @@ async def test_mecanico_cannot_audit_but_can_view_completed_ones(client):
     Encargado+), pero sí tiene que poder ver el historial de auditorías ya
     hechas — la lista/detalle sigue abierta a cualquier rol autenticado.
     """
-    await _create_user("enc_aud3@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_aud3@test.com", "Clave123!", UserRole.mecanico)
-    encargado_token = await _login(client, "enc_aud3@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_aud3@test.com", "Clave123!")
+    await _create_user("enc_aud3@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_aud3@test.com", "Clave1234!", UserRole.mecanico)
+    encargado_token = await _login(client, "enc_aud3@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_aud3@test.com", "Clave1234!")
     toolbox_id, tool_a_id, tool_b_id = await _seed_toolbox_with_two_tools()
 
     forbidden_create = await client.post(

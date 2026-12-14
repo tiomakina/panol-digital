@@ -11,7 +11,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> User:
     async with AsyncSessionLocal() as db:
-        user = User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password))
+        user = User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test")
         db.add(user)
         await db.commit()
         await db.refresh(user)
@@ -36,12 +36,12 @@ async def test_overdue_kpi_counts_loans_regardless_of_celery_having_run(client):
     solo miraba status=activo, así que un préstamo dejaba de "contar" como
     vencido justo cuando Celery lo procesaba — lo contrario de lo esperado.
     """
-    jefe = await _create_user("jefe_kpi@test.com", "Clave123!", UserRole.jefe)
-    mecanico = await _create_user("mecanico_kpi@test.com", "Clave123!", UserRole.mecanico)
+    jefe = await _create_user("jefe_kpi@test.com", "Clave1234!", UserRole.jefe)
+    mecanico = await _create_user("mecanico_kpi@test.com", "Clave1234!", UserRole.mecanico)
 
     async with AsyncSessionLocal() as db:
-        tool_a = Tool(name="Herramienta A", status=ToolStatus.prestado)
-        tool_b = Tool(name="Herramienta B", status=ToolStatus.prestado)
+        tool_a = Tool(name="Herramienta A", tenant_id="test", status=ToolStatus.prestado)
+        tool_b = Tool(name="Herramienta B", tenant_id="test", status=ToolStatus.prestado)
         db.add_all([tool_a, tool_b])
         await db.flush()
 
@@ -49,15 +49,17 @@ async def test_overdue_kpi_counts_loans_regardless_of_celery_having_run(client):
         db.add(Loan(
             tool_id=tool_a.id, borrower_id=mecanico.id, issued_by_id=jefe.id,
             due_date=date.today() - timedelta(days=5), status=LoanStatus.vencido,
+            tenant_id="test",
         ))
         # Todavía no procesado (sigue "activo" pero la fecha ya pasó)
         db.add(Loan(
             tool_id=tool_b.id, borrower_id=mecanico.id, issued_by_id=jefe.id,
             due_date=date.today() - timedelta(days=1), status=LoanStatus.activo,
+            tenant_id="test",
         ))
         await db.commit()
 
-    token = await _login(client, "mecanico_kpi@test.com", "Clave123!")
+    token = await _login(client, "mecanico_kpi@test.com", "Clave1234!")
     kpis = await client.get("/api/v1/dashboard/kpis", headers=_auth(token))
     assert kpis.status_code == 200
     assert kpis.json()["overdue_loans"] == 2
@@ -70,16 +72,16 @@ async def test_tools_by_category_groups_and_excludes_baja(client):
     reales, agrupados por categoría y sin contar las herramientas de baja
     (ya no son parte del inventario activo).
     """
-    await _create_user("jefe_cat@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_cat@test.com", "Clave123!")
+    await _create_user("jefe_cat@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_cat@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
         db.add_all([
-            Tool(name="Taladro", category="Eléctricas", status=ToolStatus.disponible),
-            Tool(name="Amoladora", category="Eléctricas", status=ToolStatus.prestado),
-            Tool(name="Martillo", category="Manuales", status=ToolStatus.disponible),
-            Tool(name="Sierra vieja", category="Eléctricas", status=ToolStatus.baja),  # no debe contar
-            Tool(name="Sin categoría", category=None, status=ToolStatus.disponible),
+            Tool(name="Taladro", tenant_id="test", category="Eléctricas", status=ToolStatus.disponible),
+            Tool(name="Amoladora", tenant_id="test", category="Eléctricas", status=ToolStatus.prestado),
+            Tool(name="Martillo", tenant_id="test", category="Manuales", status=ToolStatus.disponible),
+            Tool(name="Sierra vieja", tenant_id="test", category="Eléctricas", status=ToolStatus.baja),
+            Tool(name="Sin categoría", tenant_id="test", category=None, status=ToolStatus.disponible),
         ])
         await db.commit()
 

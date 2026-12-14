@@ -9,7 +9,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole = UserRole.jefe) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Jefe 2FA", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Jefe 2FA", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -22,8 +22,8 @@ def _auth(token: str) -> dict:
 
 
 async def test_login_without_2fa_returns_tokens_directly(client):
-    await _create_user("sin2fa@test.com", "Clave123!")
-    res = await _login(client, "sin2fa@test.com", "Clave123!")
+    await _create_user("sin2fa@test.com", "Clave1234!")
+    res = await _login(client, "sin2fa@test.com", "Clave1234!")
     assert res.status_code == 200
     body = res.json()
     assert "access_token" in body
@@ -31,8 +31,8 @@ async def test_login_without_2fa_returns_tokens_directly(client):
 
 
 async def test_full_2fa_enrollment_and_login_flow(client):
-    await _create_user("jefe2fa@test.com", "Clave123!")
-    login1 = await _login(client, "jefe2fa@test.com", "Clave123!")
+    await _create_user("jefe2fa@test.com", "Clave1234!")
+    login1 = await _login(client, "jefe2fa@test.com", "Clave1234!")
     access_token = login1.json()["access_token"]
 
     # 1. Pedir el QR/secreto
@@ -47,7 +47,7 @@ async def test_full_2fa_enrollment_and_login_flow(client):
     assert enable.status_code == 200, enable.text
 
     # 3. A partir de ahora, el login normal NO da tokens — pide 2FA
-    login2 = await _login(client, "jefe2fa@test.com", "Clave123!")
+    login2 = await _login(client, "jefe2fa@test.com", "Clave1234!")
     assert login2.status_code == 200
     body = login2.json()
     assert body.get("requires_2fa") is True
@@ -69,8 +69,8 @@ async def test_full_2fa_enrollment_and_login_flow(client):
 
 
 async def test_disable_2fa_requires_correct_password(client):
-    await _create_user("disable2fa@test.com", "Clave123!")
-    login1 = await _login(client, "disable2fa@test.com", "Clave123!")
+    await _create_user("disable2fa@test.com", "Clave1234!")
+    login1 = await _login(client, "disable2fa@test.com", "Clave1234!")
     access_token = login1.json()["access_token"]
 
     setup = await client.post("/api/v1/auth/2fa/setup", headers=_auth(access_token))
@@ -80,17 +80,17 @@ async def test_disable_2fa_requires_correct_password(client):
     wrong = await client.post("/api/v1/auth/2fa/disable", json={"password": "incorrecta"}, headers=_auth(access_token))
     assert wrong.status_code == 400
 
-    ok = await client.post("/api/v1/auth/2fa/disable", json={"password": "Clave123!"}, headers=_auth(access_token))
+    ok = await client.post("/api/v1/auth/2fa/disable", json={"password": "Clave1234!"}, headers=_auth(access_token))
     assert ok.status_code == 200
 
     # Vuelve a loguear sin pedir 2FA
-    login2 = await _login(client, "disable2fa@test.com", "Clave123!")
+    login2 = await _login(client, "disable2fa@test.com", "Clave1234!")
     assert "access_token" in login2.json()
 
 
 async def test_enable_2fa_rejects_wrong_code(client):
-    await _create_user("codewrong@test.com", "Clave123!")
-    login1 = await _login(client, "codewrong@test.com", "Clave123!")
+    await _create_user("codewrong@test.com", "Clave1234!")
+    login1 = await _login(client, "codewrong@test.com", "Clave1234!")
     access_token = login1.json()["access_token"]
 
     await client.post("/api/v1/auth/2fa/setup", headers=_auth(access_token))

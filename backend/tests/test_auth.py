@@ -8,14 +8,14 @@ from rut_test_helper import fake_rut
 async def _create_user(email: str, password: str, role: UserRole = UserRole.jefe) -> None:
     async with AsyncSessionLocal() as db:
         db.add(User(email=email, rut=fake_rut(email), full_name="Usuario de prueba", role=role,
-                     hashed_password=hash_password(password)))
+                     hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
 async def test_login_success_and_me(client):
-    await _create_user("jefe@test.com", "Clave123!")
+    await _create_user("jefe@test.com", "Clave1234!")
 
-    res = await client.post("/api/v1/auth/login", data={"username": fake_rut("jefe@test.com"), "password": "Clave123!"})
+    res = await client.post("/api/v1/auth/login", data={"username": fake_rut("jefe@test.com"), "password": "Clave1234!"})
     assert res.status_code == 200, res.text
     tokens = res.json()
     assert tokens["token_type"] == "bearer"
@@ -38,8 +38,8 @@ async def test_login_unknown_user(client):
 
 
 async def test_refresh_rotates_and_old_token_stops_working(client):
-    await _create_user("encargado@test.com", "Clave123!", role=UserRole.encargado)
-    login = await client.post("/api/v1/auth/login", data={"username": fake_rut("encargado@test.com"), "password": "Clave123!"})
+    await _create_user("encargado@test.com", "Clave1234!", role=UserRole.encargado)
+    login = await client.post("/api/v1/auth/login", data={"username": fake_rut("encargado@test.com"), "password": "Clave1234!"})
     refresh_token = login.json()["refresh_token"]
 
     refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
@@ -52,8 +52,8 @@ async def test_refresh_rotates_and_old_token_stops_working(client):
 
 
 async def test_logout_revokes_access_token(client):
-    await _create_user("logout@test.com", "Clave123!", role=UserRole.jefe)
-    login = await client.post("/api/v1/auth/login", data={"username": fake_rut("logout@test.com"), "password": "Clave123!"})
+    await _create_user("logout@test.com", "Clave1234!", role=UserRole.jefe)
+    login = await client.post("/api/v1/auth/login", data={"username": fake_rut("logout@test.com"), "password": "Clave1234!"})
     access_token = login.json()["access_token"]
     refresh_token = login.json()["refresh_token"]
 

@@ -35,6 +35,7 @@ router = APIRouter(prefix="/reports", tags=["Reportes"])
 _INVENTORY_CSV_COLUMNS = [
     "id", "name", "brand", "category", "serial_number", "location", "supplier",
     "status", "purchase_date", "purchase_cost", "current_value",
+    "toolbox_name", "responsible_name", "responsible_color",
 ]
 
 
