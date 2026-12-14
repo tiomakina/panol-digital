@@ -189,8 +189,7 @@ async def health():
 async def login_page(request: Request, next: str = "/"):
     if is_authenticated(request):
         return RedirectResponse("/", status_code=302)
-    return templates.TemplateResponse("login.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "login.html", {
         "title": APP_TITLE,
         "error": "",
         "next": next,
@@ -209,8 +208,7 @@ async def login_submit(
 
     ip = _get_client_ip(request)
     if not _check_login_rate(ip):
-        return templates.TemplateResponse("login.html", {
-            "request": request,
+        return templates.TemplateResponse(request, "login.html", {
             "title": APP_TITLE,
             "error": "Demasiados intentos. Intente nuevamente en 5 minutos.",
             "next": next,
@@ -224,8 +222,7 @@ async def login_submit(
             next = "/"
         return RedirectResponse(next, status_code=302)
 
-    return templates.TemplateResponse("login.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "login.html", {
         "title": APP_TITLE,
         "error": "Usuario o contraseña incorrectos",
         "next": next,
@@ -251,8 +248,7 @@ async def index(request: Request):
         "suspended": sum(1 for c in clients if c["status"] in ("suspended", "cancelled")),
     }
 
-    return templates.TemplateResponse("index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "index.html", {
         "title": APP_TITLE,
         "clients": clients,
         "stats": stats,
@@ -297,8 +293,7 @@ async def client_detail(request: Request, slug: str, added: str = ""):
         "Contexto Claude": f"bash scripts/admin.sh context {slug} prod",
     }
 
-    return templates.TemplateResponse("detail.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "detail.html", {
         "title": APP_TITLE,
         "slug": slug,
         "conf": conf,
@@ -493,8 +488,7 @@ async def tenants_list(request: Request, msg: str = "", error: str = ""):
     # Ordenar: activos primero, luego alfabético
     tenant_list.sort(key=lambda t: (0 if t["active"] else 1, t["alias"]))
 
-    return templates.TemplateResponse("tenants.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "tenants.html", {
         "title": APP_TITLE,
         "user": request.session.get("user", "admin"),
         "tenant_list": tenant_list,
@@ -741,8 +735,7 @@ async def tenant_users_list(request: Request, alias: str, msg: str = "", error: 
     except Exception as exc:
         fetch_error = str(exc)
 
-    return templates.TemplateResponse("tenant_users.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "tenant_users.html", {
         "title": APP_TITLE,
         "user": request.session.get("user", "admin"),
         "alias": alias,
@@ -828,8 +821,7 @@ async def tenants_deleted_list(request: Request, msg: str = "", error: str = "")
     except Exception as exc:
         fetch_error = str(exc)
 
-    return templates.TemplateResponse("deleted_tenants.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deleted_tenants.html", {
         "title": APP_TITLE,
         "user": request.session.get("user", "admin"),
         "deleted": deleted,
@@ -1015,8 +1007,7 @@ async def versions_page(request: Request, msg: str = "", error: str = ""):
         fetch_system_info(STAGING_BACKEND_URL, STAGING_ADMIN_API_SECRET),
     )
 
-    return templates.TemplateResponse("versions.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "versions.html", {
         "title": APP_TITLE,
         "user": request.session.get("user", "admin"),
         "releases": releases_data.get("releases", []),
