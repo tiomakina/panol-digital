@@ -238,7 +238,7 @@ services:
     # Motor NOWEB: implementación Node.js nativa (~150 MB). El motor por
     # defecto WEBJS usa un navegador Chromium completo (~1.2 GB).
     # Cambiar motor requiere re-escanear el QR en /api/{session}/auth/qr
-    image: devlikeapro/waha:2026.3.2
+    image: devlikeapro/waha:noweb-2026.11.1
     restart: unless-stopped
     mem_limit: 512m
     expose:
@@ -318,7 +318,7 @@ services:
 
   # Portainer — administración visual de Docker (para usuarios sin conocimientos técnicos)
   portainer:
-    image: portainer/portainer-ce:2.39.5
+    image: portainer/portainer-ce:2.45.5
     restart: unless-stopped
     # --no-setup-token: deshabilita el token de configuración inicial.
     # Solo recomendado en redes privadas controladas (que es nuestro caso:
