@@ -161,7 +161,7 @@ async def restore_backup(
 
     from app.core.tenant import get_current_tenant
     async with AsyncSessionLocal() as fresh_db:
-        _configure_tenant_session(fresh_db, get_current_tenant())
+        _configure_tenant_session(fresh_db, get_current_tenant() or user.tenant_id)
         await log_action(
             fresh_db, user_id=user.id, action="backup.restore", entity_type="backup",
             detail=f"Sistema restaurado desde el backup: {name}", ip_address=_client_ip(request),

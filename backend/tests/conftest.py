@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Generator
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
@@ -42,7 +43,7 @@ from app.main import app as fastapi_app  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def _set_test_tenant():
+def _set_test_tenant() -> Generator[None, None, None]:
     """Establece tenant_id="test" para toda la suite; sin esto TenantMixin
     falla con NOT NULL en cualquier INSERT de modelos de negocio."""
     set_current_tenant("test")
