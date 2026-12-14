@@ -113,7 +113,7 @@ echo ""
 # ─────────────────────────────────────────────────────────────────────────────
 echo "── 3. Backup automático diario ──"
 
-BACKUP_CRON="0 2 * * * cd ${PROJECT_DIR} && bash scripts/backup.sh >> /var/log/panol-backup.log 2>&1"
+BACKUP_CRON="0 3 * * * cd ${PROJECT_DIR} && bash scripts/backup_onedrive.sh >> /var/log/panol360-backup.log 2>&1"
 
 if crontab -l 2>/dev/null | grep -q "panol.*backup\|backup.*panol"; then
   ok "Cron de backup ya existe"

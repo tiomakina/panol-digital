@@ -29,6 +29,8 @@ echo "${LOG_TAG} Iniciando backup"
 echo "════════════════════════════════════════════════════════"
 
 mkdir -p "$BACKUP_LOCAL"
+# ponytail: trap cubre salidas anticipadas; rm -rf de dir inexistente es no-op
+trap 'rm -rf "${BACKUP_LOCAL:-}" 2>/dev/null' EXIT
 
 # ── 1. Base de datos PostgreSQL (prod) ───────────────────────────────────────
 echo "${LOG_TAG} Volcando BD panol_db (prod)..."
@@ -75,8 +77,11 @@ fi
 
 # ── 6. Comprimir todo en un .tar.gz final ────────────────────────────────────
 ARCHIVO_FINAL="${BACKUP_DIR}/panol360_${TIMESTAMP}.tar.gz"
+ARCHIVO_TMP="${ARCHIVO_FINAL}.tmp"
 echo "${LOG_TAG} Comprimiendo paquete final..."
-tar -czf "$ARCHIVO_FINAL" -C "$BACKUP_DIR" "tmp_${TIMESTAMP}"
+tar -czf "$ARCHIVO_TMP" -C "$BACKUP_DIR" "tmp_${TIMESTAMP}"
+mv "$ARCHIVO_TMP" "$ARCHIVO_FINAL"
+chmod 600 "$ARCHIVO_FINAL"
 rm -rf "$BACKUP_LOCAL"
 echo "${LOG_TAG}   ✓ $(basename "$ARCHIVO_FINAL") ($(du -h "$ARCHIVO_FINAL" | cut -f1))"
 
@@ -98,7 +103,7 @@ fi
 if $ONEDRIVE_OK; then
   echo "${LOG_TAG} Limpiando backups con más de ${RETENER_DIAS} días en OneDrive..."
   FECHA_LIMITE="$(date -d "-${RETENER_DIAS} days" +%Y-%m-%d)"
-  rclone lsf "onedrive:${ONEDRIVE_BASE}/" --dirs-only 2>/dev/null | while read -r carpeta; do
+  { rclone lsf "onedrive:${ONEDRIVE_BASE}/" --dirs-only 2>/dev/null || true; } | while read -r carpeta; do
     nombre="${carpeta%/}"
     if [[ "$nombre" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
       if [[ "$nombre" < "$FECHA_LIMITE" ]]; then
