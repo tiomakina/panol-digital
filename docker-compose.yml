@@ -235,12 +235,17 @@ services:
   # desde Notificaciones → WhatsApp para conectar la sesión.
   # Docs: https://waha.devlike.pro
   evolution-api:
-    image: devlikeapro/waha
+    # Motor NOWEB: implementación Node.js nativa (~150 MB). El motor por
+    # defecto WEBJS usa un navegador Chromium completo (~1.2 GB).
+    # Cambiar motor requiere re-escanear el QR en /api/{session}/auth/qr
+    image: devlikeapro/waha:2026.3.2
     restart: unless-stopped
+    mem_limit: 512m
     expose:
       - "3000"
     environment:
       WHATSAPP_API_KEY: ${EVOLUTION_API_KEY:-panol360-waha-key}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
     volumes:
       - evolution_data:/app/.sessions
     networks:
@@ -313,7 +318,7 @@ services:
 
   # Portainer — administración visual de Docker (para usuarios sin conocimientos técnicos)
   portainer:
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:2.39.5
     restart: unless-stopped
     # --no-setup-token: deshabilita el token de configuración inicial.
     # Solo recomendado en redes privadas controladas (que es nuestro caso:
