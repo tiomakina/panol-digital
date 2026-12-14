@@ -29,11 +29,15 @@ def test_whatsapp_not_configured_by_default():
 
 
 async def test_send_email_noop_when_not_configured():
-    assert await ns.send_email("x@test.com", "asunto", "cuerpo") is False
+    result = await ns.send_email("x@test.com", "asunto", "cuerpo")
+    assert isinstance(result, tuple)
+    assert result[0] is False
 
 
 async def test_send_whatsapp_noop_when_not_configured():
-    assert await ns.send_whatsapp("+5491122334455", "hola") is False
+    result = await ns.send_whatsapp("+5491122334455", "hola")
+    assert isinstance(result, bool)
+    assert result is False
 
 
 async def test_notify_overdue_loan_does_not_raise_without_config():
@@ -49,8 +53,9 @@ async def test_send_email_success_path(monkeypatch):
     assert ns.email_configured() is True
 
     with patch("app.services.notification_service.aiosmtplib.send", new_callable=AsyncMock) as mock_send:
-        ok = await ns.send_email("dest@test.com", "asunto", "cuerpo")
-    assert ok is True
+        result = await ns.send_email("dest@test.com", "asunto", "cuerpo")
+    assert isinstance(result, tuple)
+    assert result[0] is True
     mock_send.assert_awaited_once()
 
 
@@ -61,8 +66,9 @@ async def test_send_email_returns_false_on_error(monkeypatch):
 
     with patch("app.services.notification_service.aiosmtplib.send", new_callable=AsyncMock) as mock_send:
         mock_send.side_effect = OSError("conexión rechazada")
-        ok = await ns.send_email("dest@test.com", "asunto", "cuerpo")
-    assert ok is False
+        result = await ns.send_email("dest@test.com", "asunto", "cuerpo")
+    assert isinstance(result, tuple)
+    assert result[0] is False
 
 
 async def test_send_whatsapp_success_path(monkeypatch):
@@ -74,8 +80,18 @@ async def test_send_whatsapp_success_path(monkeypatch):
         def raise_for_status(self):
             pass
 
-    with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
-        mock_post.return_value = _FakeResponse()
-        ok = await ns.send_whatsapp("+5491122334455", "hola")
-    assert ok is True
-    mock_post.assert_awaited_once()
+    post_mock = AsyncMock(return_value=_FakeResponse())
+
+    class _FakeClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        post = post_mock
+
+    with patch("app.services.notification_service.httpx.AsyncClient", return_value=_FakeClient()), \
+         patch("app.services.notification_service._notification_enabled", return_value=True):
+        result = await ns.send_whatsapp("+5491122334455", "hola")
+    assert isinstance(result, bool)
+    assert result is True
+    post_mock.assert_awaited_once()

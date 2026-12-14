@@ -13,7 +13,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> int:
     async with AsyncSessionLocal() as db:
-        user = User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password))
+        user = User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password), tenant_id="test")
         db.add(user)
         await db.commit()
         await db.refresh(user)
@@ -33,12 +33,12 @@ def _auth(token: str) -> dict:
 # --- Dashboard: valor de inventario solo para Jefe -------------------------
 
 async def test_dashboard_inventory_value_hidden_from_non_jefe(client):
-    await _create_user("jefe_kpi2@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("enc_kpi2@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_kpi2@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_kpi2@test.com", "Clave123!")
-    encargado_token = await _login(client, "enc_kpi2@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_kpi2@test.com", "Clave123!")
+    await _create_user("jefe_kpi2@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("enc_kpi2@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_kpi2@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_kpi2@test.com", "Clave1234!")
+    encargado_token = await _login(client, "enc_kpi2@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_kpi2@test.com", "Clave1234!")
 
     await client.post(
         "/api/v1/tools",
@@ -57,12 +57,12 @@ async def test_dashboard_inventory_value_hidden_from_non_jefe(client):
 # --- Herramientas: exportar bloqueado para Mecánico + costos enmascarados --
 
 async def test_export_blocked_for_mecanico_and_masked_for_encargado(client):
-    await _create_user("jefe_exp@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("enc_exp@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_exp@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_exp@test.com", "Clave123!")
-    encargado_token = await _login(client, "enc_exp@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_exp@test.com", "Clave123!")
+    await _create_user("jefe_exp@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("enc_exp@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_exp@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_exp@test.com", "Clave1234!")
+    encargado_token = await _login(client, "enc_exp@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_exp@test.com", "Clave1234!")
 
     await client.post(
         "/api/v1/tools",
@@ -87,24 +87,24 @@ async def test_export_blocked_for_mecanico_and_masked_for_encargado(client):
 # --- Préstamos: Mecánico solo ve su propio vale -----------------------------
 
 async def test_mecanico_can_only_download_own_voucher(client):
-    jefe_id = await _create_user("jefe_voucher@test.com", "Clave123!", UserRole.jefe)
-    meca_a_id = await _create_user("meca_voucher_a@test.com", "Clave123!", UserRole.mecanico)
-    await _create_user("meca_voucher_b@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_voucher@test.com", "Clave123!")
-    meca_a_token = await _login(client, "meca_voucher_a@test.com", "Clave123!")
-    meca_b_token = await _login(client, "meca_voucher_b@test.com", "Clave123!")
+    jefe_id = await _create_user("jefe_voucher@test.com", "Clave1234!", UserRole.jefe)
+    meca_a_id = await _create_user("meca_voucher_a@test.com", "Clave1234!", UserRole.mecanico)
+    await _create_user("meca_voucher_b@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_voucher@test.com", "Clave1234!")
+    meca_a_token = await _login(client, "meca_voucher_a@test.com", "Clave1234!")
+    meca_b_token = await _login(client, "meca_voucher_b@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
         from datetime import date, timedelta
 
         from app.models.loan import Loan, LoanStatus
 
-        tool = Tool(name="Sierra Voucher", status=ToolStatus.prestado)
+        tool = Tool(name="Sierra Voucher", tenant_id="test", status=ToolStatus.prestado)
         db.add(tool)
         await db.flush()
         loan = Loan(
             tool_id=tool.id, borrower_id=meca_a_id, issued_by_id=jefe_id,
-            due_date=date.today() + timedelta(days=5), status=LoanStatus.activo,
+            due_date=date.today() + timedelta(days=5), status=LoanStatus.activo, tenant_id="test",
         )
         db.add(loan)
         await db.commit()
@@ -128,9 +128,9 @@ async def test_loan_response_embeds_tool_and_borrower_names(client):
     usuarios que un Mecánico no puede cargar (GET /users es Encargado+).
     La API ahora manda el nombre embebido directo en el préstamo.
     """
-    await _create_user("jefe_embed@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_embed@test.com", "Clave123!")
-    borrower_id = await _create_user("meca_embed@test.com", "Clave123!", UserRole.mecanico)
+    await _create_user("jefe_embed@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_embed@test.com", "Clave1234!")
+    borrower_id = await _create_user("meca_embed@test.com", "Clave1234!", UserRole.mecanico)
 
     tool = (await client.post(
         "/api/v1/tools", json={"name": "Nivel Embed"}, headers=_auth(jefe_token)
@@ -155,12 +155,12 @@ async def test_loan_response_embeds_tool_and_borrower_names(client):
 # --- Cajas: Mecánico ve solo la suya, y solicita mantención -----------------
 
 async def test_mecanico_sees_only_own_toolbox(client):
-    await _create_user("jefe_box@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_box@test.com", "Clave123!")
-    meca_id = await _create_user("meca_box@test.com", "Clave123!", UserRole.mecanico)
-    await _create_user("meca_box2@test.com", "Clave123!", UserRole.mecanico)
-    meca_token = await _login(client, "meca_box@test.com", "Clave123!")
-    meca2_token = await _login(client, "meca_box2@test.com", "Clave123!")
+    await _create_user("jefe_box@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_box@test.com", "Clave1234!")
+    meca_id = await _create_user("meca_box@test.com", "Clave1234!", UserRole.mecanico)
+    await _create_user("meca_box2@test.com", "Clave1234!", UserRole.mecanico)
+    meca_token = await _login(client, "meca_box@test.com", "Clave1234!")
+    meca2_token = await _login(client, "meca_box2@test.com", "Clave1234!")
 
     own_box = (await client.post(
         "/api/v1/toolboxes",
@@ -186,16 +186,16 @@ async def test_mecanico_sees_only_own_toolbox(client):
 
 
 async def test_mecanico_requests_maintenance_and_encargado_confirms(client):
-    await _create_user("jefe_req@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_req@test.com", "Clave123!")
-    meca_id = await _create_user("meca_req@test.com", "Clave123!", UserRole.mecanico)
-    meca_token = await _login(client, "meca_req@test.com", "Clave123!")
-    await _create_user("enc_req@test.com", "Clave123!", UserRole.encargado)
-    encargado_token = await _login(client, "enc_req@test.com", "Clave123!")
+    await _create_user("jefe_req@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_req@test.com", "Clave1234!")
+    meca_id = await _create_user("meca_req@test.com", "Clave1234!", UserRole.mecanico)
+    meca_token = await _login(client, "meca_req@test.com", "Clave1234!")
+    await _create_user("enc_req@test.com", "Clave1234!", UserRole.encargado)
+    encargado_token = await _login(client, "enc_req@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        toolbox = Toolbox(name="Caja Solicitud", responsible_user_id=meca_id)
-        tool = Tool(name="Rotomartillo Solicitud", status=ToolStatus.en_caja)
+        toolbox = Toolbox(name="Caja Solicitud", tenant_id="test", responsible_user_id=meca_id)
+        tool = Tool(name="Rotomartillo Solicitud", tenant_id="test", status=ToolStatus.en_caja)
         db.add_all([toolbox, tool])
         await db.flush()
         db.add(ToolboxItem(toolbox_id=toolbox.id, tool_id=tool.id))
@@ -235,14 +235,14 @@ async def test_mecanico_requests_maintenance_and_encargado_confirms(client):
 
 
 async def test_mecanico_cannot_request_maintenance_for_other_toolbox(client):
-    await _create_user("jefe_req2@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_req2@test.com", "Clave123!")
-    await _create_user("meca_req2@test.com", "Clave123!", UserRole.mecanico)
-    meca_token = await _login(client, "meca_req2@test.com", "Clave123!")
+    await _create_user("jefe_req2@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_req2@test.com", "Clave1234!")
+    await _create_user("meca_req2@test.com", "Clave1234!", UserRole.mecanico)
+    meca_token = await _login(client, "meca_req2@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        toolbox = Toolbox(name="Caja Sin Asignar")  # responsible_user_id=None
-        tool = Tool(name="Herramienta Sin Asignar", status=ToolStatus.en_caja)
+        toolbox = Toolbox(name="Caja Sin Asignar", tenant_id="test")  # responsible_user_id=None
+        tool = Tool(name="Herramienta Sin Asignar", tenant_id="test", status=ToolStatus.en_caja)
         db.add_all([toolbox, tool])
         await db.flush()
         db.add(ToolboxItem(toolbox_id=toolbox.id, tool_id=tool.id))
@@ -260,10 +260,10 @@ async def test_mecanico_cannot_request_maintenance_for_other_toolbox(client):
 # --- Mantenimiento: documentos ocultos a Mecánico ---------------------------
 
 async def test_maintenance_documents_hidden_from_mecanico(client):
-    await _create_user("enc_doc6@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_doc6@test.com", "Clave123!", UserRole.mecanico)
-    encargado_token = await _login(client, "enc_doc6@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_doc6@test.com", "Clave123!")
+    await _create_user("enc_doc6@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_doc6@test.com", "Clave1234!", UserRole.mecanico)
+    encargado_token = await _login(client, "enc_doc6@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_doc6@test.com", "Clave1234!")
 
     tool = (await client.post(
         "/api/v1/tools", json={"name": "Compresor Doc"}, headers=_auth(encargado_token)
@@ -296,8 +296,8 @@ async def test_maintenance_documents_hidden_from_mecanico(client):
 # --- Reportes: bloqueado para Mecánico --------------------------------------
 
 async def test_reports_blocked_for_mecanico(client):
-    await _create_user("meca_rep@test.com", "Clave123!", UserRole.mecanico)
-    token = await _login(client, "meca_rep@test.com", "Clave123!")
+    await _create_user("meca_rep@test.com", "Clave1234!", UserRole.mecanico)
+    token = await _login(client, "meca_rep@test.com", "Clave1234!")
 
     for path in ("/api/v1/reports/inventory", "/api/v1/reports/inventory.csv", "/api/v1/reports/loans"):
         res = await client.get(path, headers=_auth(token))

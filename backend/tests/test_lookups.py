@@ -7,7 +7,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -22,10 +22,10 @@ def _auth(token: str) -> dict:
 
 
 async def test_brand_crud_and_uniqueness(client):
-    await _create_user("jefe_lk@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("meca_lk@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_lk@test.com", "Clave123!")
-    meca_token = await _login(client, "meca_lk@test.com", "Clave123!")
+    await _create_user("jefe_lk@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("meca_lk@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_lk@test.com", "Clave1234!")
+    meca_token = await _login(client, "meca_lk@test.com", "Clave1234!")
 
     # Un mecánico puede leer pero no crear
     forbidden = await client.post("/api/v1/lookups/brands", json={"name": "Bosch"}, headers=_auth(meca_token))
@@ -57,8 +57,8 @@ async def test_brand_crud_and_uniqueness(client):
 
 
 async def test_provider_has_contact_fields(client):
-    await _create_user("jefe_lk2@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_lk2@test.com", "Clave123!")
+    await _create_user("jefe_lk2@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_lk2@test.com", "Clave1234!")
 
     created = await client.post(
         "/api/v1/lookups/providers",

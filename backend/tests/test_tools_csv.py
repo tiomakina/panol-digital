@@ -10,7 +10,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -29,8 +29,8 @@ def _csv_file(content: str, filename: str = "herramientas.csv"):
 
 
 async def test_export_produces_valid_csv_with_bom(client):
-    await _create_user("jefe_csv@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_csv@test.com", "Clave123!")
+    await _create_user("jefe_csv@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_csv@test.com", "Clave1234!")
 
     await client.post("/api/v1/tools", json={"name": "Taladro CSV", "brand": "Bosch"}, headers=_auth(token))
 
@@ -43,10 +43,10 @@ async def test_export_produces_valid_csv_with_bom(client):
 
 
 async def test_import_creates_and_updates_and_upserts_lookups(client):
-    await _create_user("encargado_csv@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_csv@test.com", "Clave123!", UserRole.mecanico)
-    encargado_token = await _login(client, "encargado_csv@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_csv@test.com", "Clave123!")
+    await _create_user("encargado_csv@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_csv@test.com", "Clave1234!", UserRole.mecanico)
+    encargado_token = await _login(client, "encargado_csv@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_csv@test.com", "Clave1234!")
 
     # Un mecánico no puede importar
     csv_content = (
@@ -104,8 +104,8 @@ async def test_import_creates_and_updates_and_upserts_lookups(client):
 
 
 async def test_import_rejects_unsafe_status_and_reports_row_errors(client):
-    await _create_user("jefe_csv2@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_csv2@test.com", "Clave123!")
+    await _create_user("jefe_csv2@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_csv2@test.com", "Clave1234!")
 
     csv_content = (
         "name,status\n"
@@ -124,8 +124,8 @@ async def test_import_rejects_unsafe_status_and_reports_row_errors(client):
 
 
 async def test_import_same_serial_twice_in_one_file_does_not_crash(client):
-    await _create_user("jefe_csv3@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_csv3@test.com", "Clave123!")
+    await _create_user("jefe_csv3@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_csv3@test.com", "Clave1234!")
 
     csv_content = (
         "name,serial_number\n"

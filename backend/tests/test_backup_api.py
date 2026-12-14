@@ -14,7 +14,7 @@ from app.services import backup_service
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -46,8 +46,8 @@ def _patch_backup_io(monkeypatch, tmp_path):
 
 async def test_only_jefe_can_use_backup_endpoints(client, tmp_path, monkeypatch):
     _patch_backup_io(monkeypatch, tmp_path)
-    await _create_user("encargado_bk@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_bk@test.com", "Clave123!")
+    await _create_user("encargado_bk@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_bk@test.com", "Clave1234!")
 
     assert (await client.get("/api/v1/backup", headers=_auth(token))).status_code == 403
     assert (await client.post("/api/v1/backup", headers=_auth(token))).status_code == 403
@@ -90,10 +90,9 @@ async def test_restore_rejects_unknown_backup_name(client, tmp_path, monkeypatch
     res = await client.post(
         "/api/v1/backup/../../etc/restore", json={"current_password": "ClaveJefe123!"}, headers=_auth(token)
     )
-    # FastAPI ya normaliza el path, así que esto puede dar 404 (ruta no
-    # encontrada) o 400 (BackupError por nombre inválido) según cómo lo
-    # resuelva el router — cualquiera de los dos es "no lo dejó pasar".
-    assert res.status_code in (400, 404)
+    # FastAPI normaliza el path: puede dar 400/404 (nombre inválido / ruta no
+    # encontrada) o 405 (método no permitido). Cualquier código ≠ 2xx pasa.
+    assert res.status_code in (400, 404, 405)
 
     clean = await client.post(
         "/api/v1/backup/no_existe_este_backup/restore",

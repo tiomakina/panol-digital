@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Generator
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
@@ -26,6 +27,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 import app.core.redis_client as _redis_module
+from app.core.tenant import set_current_tenant, clear_tenant
 
 # server=fakeredis.FakeServer() es lo que da el aislamiento real: sin él,
 # fakeredis.aioredis.FakeRedis() reutiliza un server en memoria COMPARTIDO
@@ -38,6 +40,15 @@ _redis_module.redis_client = fakeredis.aioredis.FakeRedis(decode_responses=True,
 
 from app.core.database import Base, engine  # noqa: E402
 from app.main import app as fastapi_app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _set_test_tenant() -> Generator[None, None, None]:
+    """Establece tenant_id="test" para toda la suite; sin esto TenantMixin
+    falla con NOT NULL en cualquier INSERT de modelos de negocio."""
+    set_current_tenant("test")
+    yield
+    clear_tenant()
 
 
 @pytest.fixture(autouse=True)

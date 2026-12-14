@@ -9,7 +9,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -29,11 +29,11 @@ async def _user_id(client, token: str) -> int:
 
 
 async def test_tool_lifecycle_and_loan_flow(client):
-    await _create_user("jefe1@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("mecanico1@test.com", "Clave123!", UserRole.mecanico)
+    await _create_user("jefe1@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("mecanico1@test.com", "Clave1234!", UserRole.mecanico)
 
-    jefe_token = await _login(client, "jefe1@test.com", "Clave123!")
-    mecanico_token = await _login(client, "mecanico1@test.com", "Clave123!")
+    jefe_token = await _login(client, "jefe1@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "mecanico1@test.com", "Clave1234!")
 
     # Un mecánico no puede crear herramientas (requiere rol encargado+)
     forbidden = await client.post("/api/v1/tools", json={"name": "Taladro"}, headers=_auth(mecanico_token))
@@ -120,10 +120,10 @@ async def test_tool_lifecycle_and_loan_flow(client):
 
 
 async def test_loan_lost_marks_tool_as_baja(client):
-    await _create_user("jefe2@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("mecanico2@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe2@test.com", "Clave123!")
-    mecanico_token = await _login(client, "mecanico2@test.com", "Clave123!")
+    await _create_user("jefe2@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("mecanico2@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe2@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "mecanico2@test.com", "Clave1234!")
 
     tool = (await client.post(
         "/api/v1/tools", json={"name": "Amoladora", "serial_number": "SN-999"}, headers=_auth(jefe_token)
