@@ -6,7 +6,7 @@ dev:
 
 # Tests
 test:
-	cd backend && pytest -v --asyncio-mode=auto
+	cd backend && pytest tests/ -v --asyncio-mode=auto
 
 # Migraciones
 migrate:
