@@ -23,6 +23,32 @@
         Ver manual completo (PDF)
       </a>
     </div>
+
+    <!-- Filtro de rol: solo el Jefe puede cambiar la vista para previsualizar otros roles -->
+    <div class="help-role-bar" x-show="myRole === 'jefe'" id="help-role-switcher">
+      <span class="help-role-label">Ver manual como:</span>
+      <div class="help-role-tabs">
+        <button class="help-role-tab" :class="viewRole === 'jefe' ? 'active' : ''" @click="setViewRole('jefe')">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          Jefe
+        </button>
+        <button class="help-role-tab" :class="viewRole === 'encargado' ? 'active' : ''" @click="setViewRole('encargado')">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          Encargado
+        </button>
+        <button class="help-role-tab" :class="viewRole === 'mecanico' ? 'active' : ''" @click="setViewRole('mecanico')">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Mecánico
+        </button>
+      </div>
+      <span class="help-role-hint" x-show="viewRole !== myRole" x-text="'Vista de ' + roleLabel(viewRole) + ' — tu rol real es ' + roleLabel(myRole)"></span>
+    </div>
+    <!-- Encargado / Mecánico: indicador de rol sin posibilidad de cambio -->
+    <div class="help-role-bar" x-show="myRole !== 'jefe'" style="justify-content:flex-start;">
+      <span class="help-role-label">Contenido adaptado para:</span>
+      <span class="help-role-tab active" style="pointer-events:none;cursor:default;" x-text="roleLabel(myRole)"></span>
+    </div>
+
     <div class="help-search-box">
       <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#94a3b8;"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
       <input type="text" x-model="search" placeholder="Buscar en el manual (ej: 'préstamo vencido', 'código QR', 'color mecánico')..." style="border:none;outline:none;flex:1;font-size:0.85rem;font-family:inherit;">
@@ -110,7 +136,7 @@
     </div>
 
     <!-- HERRAMIENTAS -->
-    <div class="card help-section" x-show="matches('herramientas inventario código qr foto duplicar importar exportar csv depreciación producto folio documento compra')">
+    <div class="card help-section" x-show="matches('herramientas inventario código qr foto duplicar importar exportar csv depreciación producto folio documento compra stock mínimo vida útil lineal doble saldo unidades producción alerta')">
       <button class="help-section-toggle" @click="toggle('herramientas')">
         <span>🔧 Herramientas</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'herramientas' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -128,10 +154,40 @@
           </li>
           <li><strong>Nueva herramienta</strong>: nombre, marca/categoría/ubicación (elegís de las <a href="#" @click.prevent="openSection('lookups')">Tablas maestras</a>), número de serie, foto, y opcionalmente el código de producto, folio de compra y el comprobante (PDF/imagen) adjunto.</li>
           <li><strong>Código QR</strong>: cada herramienta tiene uno generado automático — se puede escanear con la cámara del celular para identificarla rápido.</li>
-          <li><strong>Duplicar</strong>: para dar de alta varias unidades iguales (mismo modelo, distinto número de serie) sin recargar todos los datos de nuevo.</li>
-          <li><strong>Importar/exportar CSV</strong>: para cargar o sacar el inventario completo en una planilla — útil para migrar datos o hacer un respaldo aparte en Excel.</li>
-          <li><strong>Costo y valor de rescate</strong>: solo el Jefe los ve y los edita (dato económico sensible, se enmascara para los demás roles incluso en el CSV exportado).</li>
+          <li x-show="viewRole !== 'mecanico'"><strong>Duplicar</strong>: para dar de alta varias unidades iguales (mismo modelo, distinto número de serie) sin recargar todos los datos de nuevo.</li>
+          <li x-show="viewRole !== 'mecanico'"><strong>Importar/exportar CSV</strong>: para cargar o sacar el inventario completo en una planilla — útil para migrar datos o hacer un respaldo aparte en Excel.</li>
+          <li x-show="viewRole === 'jefe'"><strong>Costo y valor de rescate</strong>: solo el Jefe los ve y los edita (dato económico sensible, se enmascara para los demás roles incluso en el CSV exportado).</li>
         </ul>
+
+        <!-- Stock mínimo — solo Encargado/Jefe -->
+        <div x-show="viewRole !== 'mecanico'" style="margin-top:0.75rem;">
+          <p class="help-p"><strong>📦 Stock mínimo (alerta de inventario bajo)</strong></p>
+          <ul class="help-list">
+            <li>En la ficha de cada herramienta podés definir un <strong>stock mínimo</strong> (ej: "2"). Si la cantidad disponible cae por debajo de ese número, aparece el badge <span class="badge badge-danger">Stock bajo</span> en el listado.</li>
+            <li>Encargado y Jefe ven ese badge en el listado y en el detalle de la herramienta.</li>
+            <li>Si tenés <a href="#" @click.prevent="openSection('notificaciones')">Notificaciones</a> configuradas, el sistema también puede mandar una alerta automática por email o WhatsApp cuando se detecte stock bajo.</li>
+            <li>Dejar el campo vacío o en 0 desactiva la alerta para esa herramienta.</li>
+          </ul>
+        </div>
+
+        <!-- Depreciación — solo Jefe -->
+        <div x-show="viewRole === 'jefe'" style="margin-top:0.75rem;">
+          <p class="help-p"><strong>📉 Depreciación y valor en libros</strong></p>
+          <p class="help-p">El sistema calcula automáticamente el valor actual de cada herramienta. Para eso necesitás completar en la ficha:</p>
+          <ul class="help-list">
+            <li><strong>Costo de compra</strong> y <strong>Valor de rescate</strong> (lo que valdría si se vendiera al final de su vida útil).</li>
+            <li><strong>Vida útil en años</strong>: estimado de cuántos años va a durar la herramienta.</li>
+            <li><strong>Método de depreciación</strong>: tres opciones disponibles:
+              <ul style="margin-top:0.35rem;padding-left:1.1rem;line-height:1.6;">
+                <li><strong>Lineal</strong> — Deprecia el mismo monto cada año: <code style="background:#f1f5f9;padding:0.1rem 0.35rem;border-radius:4px;">(Costo − Rescate) ÷ Vida útil</code>. El método más simple y estándar para herramientas de uso regular.</li>
+                <li><strong>Doble saldo decreciente</strong> — Deprecia el doble de la tasa lineal sobre el valor remanente cada año. Reconoce más gasto al inicio, útil para equipos que pierden valor rápido (electrónicos, motores).</li>
+                <li><strong>Unidades de producción</strong> — La depreciación varía según el uso real de la herramienta (horas o ciclos de trabajo), ideal cuando el desgaste depende de cuánto se usa y no del tiempo.</li>
+              </ul>
+            </li>
+          </ul>
+          <p class="help-p">El valor en libros calculado aparece en el Reporte de Inventario y en el ZIP de exportación.</p>
+        </div>
+
         <p class="help-p" style="margin-top:0.75rem;"><strong>Cómo se ve en la práctica — dar de alta una herramienta:</strong></p>
         <img class="help-img" src="/static/img/help/gifs/nueva-herramienta.gif" alt="GIF: cargar una herramienta nueva paso a paso">
         <img class="help-img" src="/static/img/help/03_herramientas_listado.png" alt="Listado de herramientas">
@@ -140,7 +196,7 @@
     </div>
 
     <!-- PRÉSTAMOS -->
-    <div class="card help-section" x-show="matches('préstamos vale pdf devolución vencido planilla carga masiva')">
+    <div class="card help-section" x-show="matches('préstamos vale pdf devolución vencido extraviado planilla carga masiva filtro estado activos devueltos')">
       <button class="help-section-toggle" @click="toggle('prestamos')">
         <span>📋 Préstamos</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'prestamos' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -155,6 +211,14 @@
           <li><strong>Carga masiva tipo planilla</strong>: para registrar varios préstamos de una sola vez (ej. entregar herramientas a todo un equipo).</li>
           <li>Un <strong>Mecánico</strong> solo ve y descarga sus propios vales, no los de otros.</li>
         </ul>
+        <p class="help-p"><strong>Estados de un préstamo:</strong></p>
+        <ul class="help-list">
+          <li><span class="badge badge-warning">Activo</span> — la herramienta está en manos del responsable, dentro del plazo.</li>
+          <li><span class="badge badge-danger">Vencido</span> — la fecha de devolución pasó y no se devolvió.</li>
+          <li><span class="badge badge-success">Devuelto</span> — la herramienta fue regresada al pañol.</li>
+          <li><span class="badge" style="background:#f1f5f9;color:#64748b;">Extraviado</span> — la herramienta no fue encontrada. Queda registrada como extraviada en el historial y la herramienta pasa a Mantenimiento o Baja según corresponda.</li>
+        </ul>
+        <p class="help-p">El listado tiene filtros rápidos por estado para ver solo los Activos, Vencidos, Devueltos o Extraviados. El dashboard también muestra un KPI clickeable de "Vencidos" que lleva directo al listado filtrado.</p>
         <p class="help-p" style="margin-top:0.75rem;"><strong>Cómo se ve en la práctica — registrar un préstamo:</strong></p>
         <img class="help-img" src="/static/img/help/gifs/nuevo-prestamo.gif" alt="GIF: registrar un préstamo paso a paso">
         <img class="help-img" src="/static/img/help/05_prestamos_listado.png" alt="Listado de préstamos">
@@ -182,7 +246,7 @@
     </div>
 
     <!-- MANTENIMIENTO -->
-    <div class="card help-section" x-show="matches('mantenimiento reparación proveedor comprobante documento baja definitiva')">
+    <div class="card help-section" x-show="matches('mantenimiento reparación proveedor comprobante documento baja definitiva adjuntar título observación')">
       <button class="help-section-toggle" @click="toggle('mantenimiento')">
         <span>🛠️ Mantenimiento</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'mantenimiento' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -190,22 +254,45 @@
       <div x-show="open === 'mantenimiento'">
         <p class="help-p">Historial de reparaciones: qué herramienta se mandó a arreglar, a qué proveedor, y en qué quedó.</p>
         <ul class="help-list">
-          <li><strong>Enviar a mantenimiento</strong>: desde Herramientas (botón rápido) o cuando una devolución de préstamo llega dañada.</li>
-          <li><strong>Comprobantes</strong>: se pueden adjuntar varias imágenes o PDFs por registro (ej. la boleta de reparación), cada uno con su propio título y observación. Un Mecánico no ve estos documentos (pueden tener información de costos).</li>
-          <li><strong>Dar de baja</strong>: si la herramienta no tiene arreglo, se marca como baja definitiva y queda fuera del inventario activo, con el motivo registrado.</li>
+          <li><strong>Enviar a mantenimiento</strong>: desde Herramientas (botón rápido), desde Cajas durante una auditoría, o cuando una devolución de préstamo llega dañada — en los tres casos la herramienta pasa automáticamente a estado Mantenimiento.</li>
+          <li><strong>Resolver mantenimiento</strong>: cuando la reparación está lista, se marca como resuelta y la herramienta vuelve a estar Disponible.</li>
+          <li><strong>Adjuntar documentos</strong>: se pueden subir <em>varios</em> archivos por registro (imágenes o PDFs, ej. la boleta de reparación, foto del problema, presupuesto del proveedor). Cada documento tiene su propio <strong>título</strong> y <strong>observación</strong> editable, y se puede eliminar individualmente en cualquier momento.</li>
+          <li x-show="viewRole !== 'mecanico'"><strong>Solo Encargado/Jefe ven los documentos</strong>: un Mecánico no tiene acceso a los archivos adjuntos porque pueden tener información de costos o datos sensibles.</li>
+          <li><strong>Dar de baja</strong>: si la herramienta no tiene arreglo, se marca como baja definitiva y queda fuera del inventario activo, con el motivo registrado. La baja es permanente.</li>
         </ul>
         <img class="help-img" src="/static/img/help/08_mantenimiento_listado.png" alt="Listado de mantenimiento">
       </div>
     </div>
 
-    <!-- REPORTES -->
-    <div class="card help-section" x-show="matches('reportes inventario auditoría estadísticas')">
+    <!-- REPORTES — Encargado y Jefe únicamente -->
+    <div class="card help-section" x-show="matches('reportes inventario auditoría estadísticas pdf zip exportar csv valor en libros préstamos mantenimiento') && canSeeReports()">
       <button class="help-section-toggle" @click="toggle('reportes')">
         <span>📈 Reportes</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'reportes' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <div x-show="open === 'reportes'">
-        <p class="help-p">Pestañas con información consolidada: inventario completo, historial de préstamos, mantenimiento y auditorías de caja. Requiere rol Encargado o Jefe — un Mecánico no tiene acceso a este módulo.</p>
+        <p class="help-p">Módulo exclusivo para Encargado y Jefe con información consolidada en cuatro pestañas. Un Mecánico no tiene acceso a este módulo.</p>
+
+        <p class="help-p"><strong>Las 4 pestañas:</strong></p>
+        <ul class="help-list">
+          <li><strong>Inventario</strong>: listado completo de herramientas con estado, categoría, marca, ubicación y (para el Jefe) valor en libros según el método de depreciación configurado. Se puede filtrar por columna.</li>
+          <li><strong>Préstamos</strong>: historial de todos los préstamos del sistema — activos, vencidos, devueltos y extraviados. Filtrable por rango de fechas y estado.</li>
+          <li><strong>Mantenimiento</strong>: historial de reparaciones y bajas, con proveedor, costo y estado de resolución.</li>
+          <li x-show="viewRole === 'jefe'"><strong>Auditoría</strong> (solo Jefe): registro completo de todas las acciones realizadas en el sistema — quién hizo qué y cuándo. Útil para trazabilidad y control de cambios.</li>
+        </ul>
+
+        <p class="help-p"><strong>Descargas disponibles:</strong></p>
+        <ul class="help-list">
+          <li><strong>⬇ PDF</strong>: cada pestaña tiene su propio botón de descarga en PDF — el archivo incluye el contenido que tenés en pantalla en ese momento (con los filtros aplicados).</li>
+          <li x-show="viewRole === 'jefe'"><strong>📦 Exportar ZIP completo</strong> (solo Jefe): descarga un paquete con todo el inventario. Incluye:
+            <ul style="margin-top:0.3rem;padding-left:1.1rem;line-height:1.6;">
+              <li>CSV de inventario con valor en libros calculado.</li>
+              <li>CSV de préstamos completo.</li>
+              <li>Imágenes QR de todas las herramientas (para imprimir etiquetas).</li>
+            </ul>
+          </li>
+        </ul>
+
         <img class="help-img" src="/static/img/help/09_reportes_inventario.png" alt="Reporte de inventario">
       </div>
     </div>
@@ -217,24 +304,44 @@
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'usuarios' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <div x-show="open === 'usuarios'">
-        <p class="help-p">Administración de las cuentas del sistema.</p>
-        <ul class="help-list">
-          <li><strong>RUT como identificador único</strong>: para iniciar sesión se usa el RUT (no el email) — el RUT de una persona no cambia, a diferencia del correo. El email sigue existiendo y es editable.</li>
-          <li><strong>Solo el Jefe edita</strong>: un Encargado ve el listado completo y cualquier ficha, pero no puede modificar nada, ni siquiera la suya. Un Mecánico solo ve su propio perfil (botón "Mi perfil").</li>
-          <li><strong>Color identificador de Mecánico</strong>: en la ficha de un Mecánico, un Jefe puede sacarle una foto a la pintura/spray con la que se marcan físicamente sus herramientas — el sistema detecta el color solo, y se puede ajustar a mano con la ruedita si la foto salió con mala luz. Ese color después aparece junto a su nombre en Cajas y Herramientas.</li>
-          <li><strong>Foto de perfil</strong>: solo el Jefe la sube/cambia, para cualquier usuario.</li>
-          <li><strong>Verificación en dos pasos (2FA)</strong>: cada usuario la puede activar para su propia cuenta desde "Verificación en dos pasos" (código de una app como Google Authenticator, además de la contraseña). Muy recomendado para el Jefe.</li>
-          <li><strong>Cambiar contraseña</strong>: cada uno cambia la suya desde "Cambiar mi contraseña".</li>
-        </ul>
-        <img class="help-img" src="/static/img/help/10_usuarios_listado.png" alt="Listado de usuarios">
-        <p class="help-p" style="margin-top:0.75rem;"><strong>Cómo se ve en la práctica — asignar el color de un mecánico:</strong></p>
-        <img class="help-img" src="/static/img/help/gifs/color-mecanico.gif" alt="GIF: sacar la foto de la pintura y ver el color detectado">
-        <img class="help-img" src="/static/img/help/12_usuarios_color_mecanico.png" alt="Ficha de un mecánico con el selector de color identificador">
+        <!-- Vista Mecánico: solo lo que le aplica -->
+        <template x-if="viewRole === 'mecanico'">
+          <div>
+            <p class="help-p">Como Mecánico, en Usuarios solo podés ver tu propio perfil (botón <strong>"Mi perfil"</strong> en la barra lateral).</p>
+            <ul class="help-list">
+              <li><strong>Tu perfil</strong>: podés ver tus datos, pero no editarlos — si necesitás cambiar algo, pedíselo al Jefe.</li>
+              <li><strong>Cambiar contraseña</strong>: desde "Cambiar mi contraseña" en el menú lateral podés cambiarla vos mismo.</li>
+              <li><strong>Verificación en dos pasos (2FA)</strong>: podés activarla desde tu perfil para mayor seguridad.</li>
+            </ul>
+          </div>
+        </template>
+        <!-- Vista Encargado/Jefe: contenido completo -->
+        <template x-if="viewRole !== 'mecanico'">
+          <div>
+            <p class="help-p">Administración de las cuentas del sistema.</p>
+            <ul class="help-list">
+              <li><strong>RUT como identificador único</strong>: para iniciar sesión se usa el RUT (no el email) — el RUT de una persona no cambia, a diferencia del correo. El email sigue existiendo y es editable.</li>
+              <li><strong>Solo el Jefe edita</strong>: un Encargado ve el listado completo y cualquier ficha, pero no puede modificar nada, ni siquiera la suya. Un Mecánico solo ve su propio perfil (botón "Mi perfil").</li>
+              <li x-show="viewRole === 'jefe'"><strong>Color identificador de Mecánico</strong>: en la ficha de un Mecánico, un Jefe puede sacarle una foto a la pintura/spray con la que se marcan físicamente sus herramientas — el sistema detecta el color solo, y se puede ajustar a mano con la ruedita si la foto salió con mala luz. Ese color después aparece junto a su nombre en Cajas y Herramientas.</li>
+              <li x-show="viewRole === 'jefe'"><strong>Foto de perfil</strong>: solo el Jefe la sube/cambia, para cualquier usuario.</li>
+              <li><strong>Verificación en dos pasos (2FA)</strong>: cada usuario la puede activar para su propia cuenta desde "Verificación en dos pasos" (código de una app como Google Authenticator, además de la contraseña). Muy recomendado para el Jefe.</li>
+              <li><strong>Cambiar contraseña</strong>: cada uno cambia la suya desde "Cambiar mi contraseña".</li>
+            </ul>
+            <img class="help-img" src="/static/img/help/10_usuarios_listado.png" alt="Listado de usuarios">
+            <template x-if="viewRole === 'jefe'">
+              <div>
+                <p class="help-p" style="margin-top:0.75rem;"><strong>Cómo se ve en la práctica — asignar el color de un mecánico:</strong></p>
+                <img class="help-img" src="/static/img/help/gifs/color-mecanico.gif" alt="GIF: sacar la foto de la pintura y ver el color detectado">
+                <img class="help-img" src="/static/img/help/12_usuarios_color_mecanico.png" alt="Ficha de un mecánico con el selector de color identificador">
+              </div>
+            </template>
+          </div>
+        </template>
       </div>
     </div>
 
-    <!-- PERSONALIZACIÓN -->
-    <div class="card help-section" x-show="matches('personalización marca logo colores branding empresa')">
+    <!-- PERSONALIZACIÓN — Encargado y Jefe -->
+    <div class="card help-section" x-show="matches('personalización marca logo colores branding empresa') && canSeePersonalizacion()">
       <button class="help-section-toggle" @click="toggle('personalizacion')">
         <span>🎨 Personalización</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'personalizacion' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -250,29 +357,99 @@
     </div>
 
     <!-- TABLAS MAESTRAS -->
-    <div class="card help-section" x-show="matches('tablas maestras marca categoría ubicación proveedor')">
+    <div class="card help-section" x-show="matches('tablas maestras marca categoría ubicación proveedor rut contacto')">
       <button class="help-section-toggle" @click="toggle('lookups')" id="help-section-lookups">
         <span>🗂️ Tablas maestras</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'lookups' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <div x-show="open === 'lookups'">
-        <p class="help-p">Las listas desplegables que se usan al cargar una herramienta: Marca, Categoría, Ubicación y Proveedor. Mantenerlas ordenadas acá evita que cada uno escriba el mismo dato distinto (ej. "Bosch" vs "bosch" vs "BOSCH").</p>
+        <p class="help-p">Las listas desplegables que se usan al cargar una herramienta. Mantenerlas ordenadas acá evita que cada uno escriba el mismo dato distinto (ej. "Bosch" vs "bosch" vs "BOSCH"). Tiene cuatro pestañas:</p>
+        <ul class="help-list">
+          <li><strong>Marca</strong>: fabricantes de herramientas (ej. Bosch, Makita, Stanley).</li>
+          <li><strong>Categoría</strong>: tipos de herramientas (ej. Eléctrica, Manual, Medición).</li>
+          <li><strong>Ubicación</strong>: lugares físicos del pañol (ej. Estante A, Bodega Norte).</li>
+          <li><strong>Proveedor</strong>: empresas o personas a quienes se mandan las herramientas a reparar. Tiene campos extra: RUT y datos de contacto, para tener toda la información de cada taller en un solo lugar.</li>
+        </ul>
         <img class="help-img" src="/static/img/help/14_tablas_maestras.png" alt="Administración de tablas maestras">
       </div>
     </div>
 
-    <!-- RESPALDO -->
-    <div class="card help-section" x-show="matches('respaldo backup restaurar base de datos')">
+    <!-- NOTIFICACIONES — solo Jefe -->
+    <div class="card help-section" x-show="matches('notificaciones alertas whatsapp email qr vincular canal vencidos stock bajo recordatorio') && viewRole === 'jefe'" id="help-section-notificaciones">
+      <button class="help-section-toggle" @click="toggle('notificaciones')">
+        <span>🔔 Notificaciones</span>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'notificaciones' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <div x-show="open === 'notificaciones'">
+        <p class="help-p">Solo para el Jefe. Acá se configura el sistema de alertas automáticas: qué eventos disparan un aviso, por qué canal (email o WhatsApp) y quiénes lo reciben.</p>
+
+        <p class="help-p"><strong>📱 Conectar WhatsApp</strong></p>
+        <ul class="help-list">
+          <li>El sistema usa <strong>WhatsApp Web</strong> (escaneás un QR con tu celular, igual que al entrar a WhatsApp en el computador). No requiere cuenta de WhatsApp Business ni API de pago.</li>
+          <li>Pasos:
+            <ol style="margin-top:0.3rem;padding-left:1.3rem;line-height:1.7;">
+              <li>Entrá a <strong>Notificaciones</strong> en el menú lateral.</li>
+              <li>Verás un código QR — abrí WhatsApp en tu celular → <strong>Dispositivos vinculados → Vincular dispositivo</strong> → escaneá el QR.</li>
+              <li>Cuando aparezca el estado <span class="badge badge-success">Conectado</span>, ya podés recibir alertas por WhatsApp.</li>
+            </ol>
+          </li>
+          <li>El QR expira en ~60 segundos — si venció, presioná el botón <strong>Actualizar</strong> para obtener uno nuevo.</li>
+          <li>Si el estado aparece como "Conectado" pero los mensajes no llegan, usá el botón <strong>Forzar reconexión</strong> — elimina la sesión actual y pide un QR nuevo.</li>
+        </ul>
+
+        <p class="help-p"><strong>⚙️ Canales y tipos de alertas</strong></p>
+        <ul class="help-list">
+          <li><strong>Canal Email</strong>: habilitar para enviar alertas al email del responsable del préstamo.</li>
+          <li><strong>Canal WhatsApp</strong>: habilitar para enviar alertas por WhatsApp (requiere la conexión QR activa).</li>
+        </ul>
+        <p class="help-p">Tres tipos de alertas que podés activar o desactivar de forma independiente:</p>
+        <ul class="help-list">
+          <li><strong>Préstamos vencidos</strong>: notifica cuando la fecha de devolución de un préstamo ya pasó y la herramienta sigue sin devolverse.</li>
+          <li><strong>Recordatorio pre-vencimiento</strong>: avisa con anticipación (ej. un día antes) que un préstamo está por vencer.</li>
+          <li><strong>Stock mínimo bajo</strong>: alerta cuando la cantidad disponible de una herramienta cae por debajo del stock mínimo configurado en su ficha.</li>
+        </ul>
+
+        <p class="help-p"><strong>📧 Emails de administración</strong></p>
+        <ul class="help-list">
+          <li>Podés agregar una lista de emails que recibirán una copia de cada alerta automática (préstamos vencidos, stock mínimo), además del responsable del préstamo.</li>
+          <li>Es útil para que el Jefe u otro supervisor estén siempre al tanto sin tener que entrar al sistema.</li>
+          <li>Los emails se agregan uno por uno y se pueden quitar en cualquier momento con el botón ✕.</li>
+        </ul>
+
+        <p class="help-p"><strong>🧪 Botones de prueba</strong></p>
+        <ul class="help-list">
+          <li><strong>Enviar test por email</strong>: manda un email de prueba al email del Jefe logueado — útil para verificar que la configuración SMTP del servidor esté funcionando.</li>
+          <li><strong>Enviar test por WhatsApp</strong>: escribe un número de celular y manda un mensaje de prueba — útil para confirmar que la conexión WhatsApp está activa antes de activar las alertas reales.</li>
+        </ul>
+
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.65rem 0.85rem;font-size:0.82rem;color:#92400e;margin-top:0.5rem;">
+          <strong>⚠️ Requisito de configuración:</strong> para que el email funcione, el servidor debe tener configuradas las variables SMTP (host, usuario, contraseña). Si el ícono de Email aparece como "no configurado", contactá al administrador técnico del sistema.
+        </div>
+      </div>
+    </div>
+
+    <!-- RESPALDO — solo Jefe -->
+    <div class="card help-section" x-show="matches('respaldo backup restaurar base de datos verificar integridad') && viewRole === 'jefe'">
       <button class="help-section-toggle" @click="toggle('respaldo')">
         <span>💾 Respaldo</span>
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" :style="open === 'respaldo' ? 'transform:rotate(180deg)' : ''"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
       </button>
       <div x-show="open === 'respaldo'">
-        <p class="help-p">Solo para el Jefe. Genera una copia completa del sistema (base de datos + archivos subidos: fotos, documentos, logos).</p>
+        <p class="help-p">Solo para el Jefe. Genera una copia completa del sistema y permite restaurarla ante cualquier imprevisto.</p>
+        <p class="help-p"><strong>¿Qué incluye un respaldo?</strong></p>
         <ul class="help-list">
-          <li><strong>Generar respaldo</strong>: crea un archivo descargable con todo el estado actual.</li>
-          <li><strong>Restaurar</strong>: sube un respaldo anterior y lo aplica — pide confirmar con la contraseña antes de hacerlo, porque reemplaza los datos actuales.</li>
+          <li>Base de datos completa (herramientas, usuarios, préstamos, mantenimientos, configuración).</li>
+          <li>Todos los archivos subidos: fotos de herramientas, documentos de mantenimiento, logos de empresa.</li>
+          <li>Configuración de clientes (tenants.json).</li>
         </ul>
+        <ul class="help-list" style="margin-top:0.5rem;">
+          <li><strong>Generar respaldo</strong>: crea un archivo descargable con todo el estado actual. Guardalo en un lugar seguro fuera del servidor.</li>
+          <li><strong>Verificar integridad</strong>: antes de restaurar, podés subir el archivo de respaldo para verificar que esté íntegro y sin corrupción, sin aplicar ningún cambio todavía.</li>
+          <li><strong>Restaurar</strong>: sube un respaldo verificado y lo aplica — pide confirmar con tu contraseña antes de hacerlo, porque <strong>reemplaza todos los datos actuales</strong>. Esta acción es irreversible.</li>
+        </ul>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:0.65rem 0.85rem;font-size:0.82rem;color:#991b1b;margin-top:0.5rem;">
+          <strong>🔴 Precaución:</strong> restaurar un respaldo reemplaza <em>todo</em> lo que hay en el sistema actualmente. Siempre generá un respaldo nuevo del estado actual antes de restaurar uno antiguo.
+        </div>
         <img class="help-img" src="/static/img/help/15_respaldo.png" alt="Pantalla de respaldo del sistema">
       </div>
     </div>
@@ -300,27 +477,72 @@
   padding:0.25rem 0;color:inherit;font-family:inherit;
 }
 .help-img { max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin:0.5rem 0.5rem 0.5rem 0;box-shadow:0 4px 14px rgba(0,0,0,0.06); }
+
+/* Barra de filtro por rol */
+.help-role-bar {
+  display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;
+  padding:0.55rem 0.75rem;margin-bottom:0.75rem;
+}
+.help-role-label { font-size:0.78rem;color:#64748b;font-weight:500;white-space:nowrap; }
+.help-role-tabs { display:flex;gap:0.3rem;flex-wrap:wrap; }
+.help-role-tab {
+  display:inline-flex;align-items:center;gap:0.3rem;
+  font-size:0.78rem;font-weight:500;font-family:inherit;
+  padding:0.3rem 0.65rem;border-radius:6px;border:1px solid #e2e8f0;
+  background:#fff;color:#475569;cursor:pointer;transition:all 0.15s;
+}
+.help-role-tab:hover { border-color:var(--brand-primary,#2563eb);color:var(--brand-primary,#2563eb); }
+.help-role-tab.active {
+  background:var(--brand-primary,#2563eb);color:#fff;border-color:var(--brand-primary,#2563eb);
+}
+.help-role-hint {
+  font-size:0.73rem;color:#f59e0b;font-style:italic;
+  background:#fffbeb;border:1px solid #fde68a;border-radius:5px;
+  padding:0.2rem 0.5rem;
+}
+
 [data-theme="dark"] .help-p, [data-theme="dark"] .help-list { color:#cbd5e1; }
 [data-theme="dark"] .help-search-box { border-color:#334155; }
+[data-theme="dark"] .help-role-bar { background:#1e293b;border-color:#334155; }
+[data-theme="dark"] .help-role-tab { background:#0f172a;color:#94a3b8;border-color:#334155; }
+[data-theme="dark"] .help-role-tab.active { background:var(--brand-primary,#3b82f6);color:#fff; }
+[data-theme="dark"] .help-role-hint { background:#422006;border-color:#78350f;color:#fbbf24; }
 </style>
 {% endblock %}
 
 {% block scripts %}
 <script>
 window.PANOL_TOUR_STEPS = [
-  { selector: '.help-search-box input', title: 'Buscador del manual', text: 'Escribí cualquier palabra (ej. "color mecánico" o "vale PDF") y el manual filtra solo las secciones relevantes.' },
-  { selector: '#help-section-usuarios', title: 'Secciones desplegables', text: 'Cada módulo del sistema tiene su propia sección acá — tocá el título para abrirla y ver el paso a paso con capturas reales.' },
+  { selector: '.help-search-box input', title: 'Buscador del manual', text: 'Escribí cualquier palabra y el manual filtra las secciones relevantes. Probá: "stock mínimo", "depreciación", "WhatsApp", "ZIP", "extraviado".' },
+  { selector: '#help-role-switcher', title: 'Vista por rol (solo Jefe)', text: 'Podés ver el manual como si fueras Encargado o Mecánico — útil para capacitar a tu equipo o verificar exactamente qué puede ver cada rol.' },
+  { selector: '#help-section-lookups', title: 'Tablas maestras', text: 'Acá se administran las listas de Marca, Categoría, Ubicación y Proveedor. Mantenerlas ordenadas mejora la consistencia de todo el inventario.' },
+  { selector: '#help-section-notificaciones', title: 'Notificaciones', text: 'Configurá alertas automáticas: conectá WhatsApp escaneando un QR, elegí los canales (email o WhatsApp) y los 3 tipos de alerta. Solo el Jefe tiene acceso.' },
+  { selector: '#help-section-usuarios', title: 'Secciones desplegables', text: 'Cada módulo del sistema tiene su propia sección — tocá el título para abrirla y ver el paso a paso. Las secciones que no aplican a tu rol no aparecen.' },
 ];
 
 function helpPage() {
   return {
     open: null,
     search: '',
+    viewRole: 'mecanico', // default restrictivo: evita flash de contenido de Jefe mientras carga el rol real
+    myRole: 'mecanico',
 
-    init() {
+    async init() {
       // Si venís desde un link "¿Cómo uso esto?" con ?abrir=usuarios, abrí esa sección de una.
       const params = new URLSearchParams(window.location.search);
       if (params.get('abrir')) this.open = params.get('abrir');
+
+      // Detectar el rol real del usuario logueado (getCurrentUser es global desde auth.js)
+      try {
+        const user = await getCurrentUser();
+        if (user && user.role) {
+          this.myRole = user.role;
+          this.viewRole = user.role;
+        }
+      } catch (e) {
+        // Si falla, dejar jefe por defecto (no bloqueante)
+      }
     },
 
     toggle(key) {
@@ -333,6 +555,23 @@ function helpPage() {
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
 
+    setViewRole(role) {
+      this.viewRole = role;
+      this.open = null; // cerrar sección abierta al cambiar rol
+    },
+
+    roleLabel(role) {
+      return { jefe: 'Jefe', encargado: 'Encargado', mecanico: 'Mecánico' }[role] || role;
+    },
+
+    canSeeReports() {
+      return this.viewRole !== 'mecanico';
+    },
+
+    canSeePersonalizacion() {
+      return this.viewRole !== 'mecanico';
+    },
+
     matches(keywords) {
       if (!this.search) return true;
       return keywords.toLowerCase().includes(this.search.toLowerCase().trim());
@@ -343,5 +582,6 @@ function helpPage() {
     },
   };
 }
+
 </script>
 {% endblock %}
