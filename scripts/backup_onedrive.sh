@@ -11,12 +11,16 @@ PROYECTO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FECHA="$(date +%Y-%m-%d)"
 HORA="$(date +%H%M%S)"
 TIMESTAMP="${FECHA}_${HORA}"
-BACKUP_LOCAL="/tmp/panol360_backup_${TIMESTAMP}"
+# Backup local persistente en backups/ (no /tmp): sobrevive reinicios y
+# queda disponible si OneDrive falla. Limpieza automática al final del script.
+BACKUP_DIR="${PROYECTO_DIR}/backups"
+BACKUP_LOCAL="${BACKUP_DIR}/tmp_${TIMESTAMP}"
 ONEDRIVE_BASE="respaldo panol360"
 ONEDRIVE_DESTINO="${ONEDRIVE_BASE}/${FECHA}"
 RETENER_DIAS=30
 LOG_TAG="[panol360-backup ${TIMESTAMP}]"
 
+mkdir -p "$BACKUP_DIR"
 cd "$PROYECTO_DIR"
 
 echo ""
@@ -70,37 +74,48 @@ if [ -f .env ]; then
 fi
 
 # ── 6. Comprimir todo en un .tar.gz final ────────────────────────────────────
-ARCHIVO_FINAL="/tmp/panol360_${TIMESTAMP}.tar.gz"
+ARCHIVO_FINAL="${BACKUP_DIR}/panol360_${TIMESTAMP}.tar.gz"
 echo "${LOG_TAG} Comprimiendo paquete final..."
-tar -czf "$ARCHIVO_FINAL" -C /tmp "panol360_backup_${TIMESTAMP}"
+tar -czf "$ARCHIVO_FINAL" -C "$BACKUP_DIR" "tmp_${TIMESTAMP}"
 rm -rf "$BACKUP_LOCAL"
 echo "${LOG_TAG}   ✓ $(basename "$ARCHIVO_FINAL") ($(du -h "$ARCHIVO_FINAL" | cut -f1))"
 
 # ── 7. Subir a OneDrive ───────────────────────────────────────────────────────
+# El backup local YA está guardado; si OneDrive falla se conserva y el cron
+# lo intentará de nuevo la próxima noche. No se sale con error para que el
+# resto del script (limpieza) siempre se ejecute.
 echo "${LOG_TAG} Subiendo a OneDrive: '${ONEDRIVE_DESTINO}/'..."
+ONEDRIVE_OK=false
 if rclone copy "$ARCHIVO_FINAL" "onedrive:${ONEDRIVE_DESTINO}/" --progress 2>/dev/null; then
   echo "${LOG_TAG}   ✓ Subido correctamente"
+  ONEDRIVE_OK=true
 else
-  echo "${LOG_TAG}   ✗ ERROR al subir a OneDrive"
-  rm -f "$ARCHIVO_FINAL"
-  exit 1
+  echo "${LOG_TAG}   ✗ ERROR al subir a OneDrive — backup guardado localmente: $(basename "$ARCHIVO_FINAL")"
+  echo "${LOG_TAG}   ⚠ Verificar con: rclone config reconnect onedrive:"
 fi
 
-rm -f "$ARCHIVO_FINAL"
-
-# ── 8. Limpiar backups con más de RETENER_DIAS días ──────────────────────────
-echo "${LOG_TAG} Limpiando backups con más de ${RETENER_DIAS} días en OneDrive..."
-FECHA_LIMITE="$(date -d "-${RETENER_DIAS} days" +%Y-%m-%d)"
-rclone lsf "onedrive:${ONEDRIVE_BASE}/" --dirs-only 2>/dev/null | while read -r carpeta; do
-  nombre="${carpeta%/}"
-  # Solo procesa carpetas con formato YYYY-MM-DD
-  if [[ "$nombre" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-    if [[ "$nombre" < "$FECHA_LIMITE" ]]; then
-      echo "${LOG_TAG}   🗑  Eliminando backup antiguo: ${nombre}"
-      rclone purge "onedrive:${ONEDRIVE_BASE}/${nombre}" 2>/dev/null || true
+# ── 8. Limpiar backups remotos (solo si la subida fue exitosa) ───────────────
+if $ONEDRIVE_OK; then
+  echo "${LOG_TAG} Limpiando backups con más de ${RETENER_DIAS} días en OneDrive..."
+  FECHA_LIMITE="$(date -d "-${RETENER_DIAS} days" +%Y-%m-%d)"
+  rclone lsf "onedrive:${ONEDRIVE_BASE}/" --dirs-only 2>/dev/null | while read -r carpeta; do
+    nombre="${carpeta%/}"
+    if [[ "$nombre" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+      if [[ "$nombre" < "$FECHA_LIMITE" ]]; then
+        echo "${LOG_TAG}   🗑  Eliminando backup antiguo: ${nombre}"
+        rclone purge "onedrive:${ONEDRIVE_BASE}/${nombre}" 2>/dev/null || true
+      fi
     fi
-  fi
-done
+  done
+fi
 
-echo "${LOG_TAG} ✅ Backup completado exitosamente"
+# ── 9. Limpiar backups locales con más de RETENER_DIAS días ──────────────────
+find "$BACKUP_DIR" -maxdepth 1 -name "panol360_*.tar.gz" -mtime "+${RETENER_DIAS}" -delete 2>/dev/null || true
+
+if $ONEDRIVE_OK; then
+  echo "${LOG_TAG} ✅ Backup completado exitosamente"
+else
+  echo "${LOG_TAG} ⚠ Backup local OK — fallo en subida a OneDrive (ver arriba)"
+  exit 1
+fi
 echo "════════════════════════════════════════════════════════"
