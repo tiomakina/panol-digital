@@ -9,7 +9,7 @@ restaurar es una operación destructiva por diseño.
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import AsyncSessionLocal, get_db
+from app.core.database import AsyncSessionLocal, _configure_tenant_session, get_db
 from app.core.security import require_role, verify_password
 from app.models.user import User
 from app.schemas.backup import BackupOut, RestoreInput
@@ -159,7 +159,9 @@ async def restore_backup(
     except backup_service.BackupError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    from app.core.tenant import get_current_tenant
     async with AsyncSessionLocal() as fresh_db:
+        _configure_tenant_session(fresh_db, get_current_tenant())
         await log_action(
             fresh_db, user_id=user.id, action="backup.restore", entity_type="backup",
             detail=f"Sistema restaurado desde el backup: {name}", ip_address=_client_ip(request),

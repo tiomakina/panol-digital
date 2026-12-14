@@ -9,7 +9,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -24,8 +24,8 @@ def _auth(token: str) -> dict:
 
 
 async def test_inventory_report_json_and_csv(client):
-    await _create_user("jefe@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe@test.com", "Clave123!")
+    await _create_user("jefe@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe@test.com", "Clave1234!")
 
     await client.post(
         "/api/v1/tools",
@@ -46,8 +46,8 @@ async def test_inventory_report_json_and_csv(client):
 
 
 async def test_inventory_report_includes_location_supplier_and_summary(client):
-    await _create_user("jefe_inv@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_inv@test.com", "Clave123!")
+    await _create_user("jefe_inv@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_inv@test.com", "Clave1234!")
 
     for serial in ("SN-INV-1", "SN-INV-2"):
         await client.post(
@@ -75,10 +75,10 @@ async def test_inventory_report_includes_location_supplier_and_summary(client):
 
 
 async def test_loans_report_filters_by_status(client):
-    await _create_user("jefe2@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("mecanico@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe2@test.com", "Clave123!")
-    mecanico_token = await _login(client, "mecanico@test.com", "Clave123!")
+    await _create_user("jefe2@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("mecanico@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe2@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "mecanico@test.com", "Clave1234!")
 
     tool = (await client.post("/api/v1/tools", json={"name": "Pinza"}, headers=_auth(jefe_token))).json()
     borrower_id = (await client.get("/api/v1/auth/me", headers=_auth(mecanico_token))).json()["id"]
@@ -100,10 +100,10 @@ async def test_loans_report_filters_by_status(client):
 
 
 async def test_loans_report_includes_tool_details_and_summary(client):
-    await _create_user("jefe_lr@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("meca_lr@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_lr@test.com", "Clave123!")
-    mecanico_token = await _login(client, "meca_lr@test.com", "Clave123!")
+    await _create_user("jefe_lr@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("meca_lr@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_lr@test.com", "Clave1234!")
+    mecanico_token = await _login(client, "meca_lr@test.com", "Clave1234!")
 
     tool = (await client.post(
         "/api/v1/tools",
@@ -131,10 +131,10 @@ async def test_loans_report_includes_tool_details_and_summary(client):
 
 
 async def test_audit_report_requires_jefe_and_records_actions(client):
-    await _create_user("jefe3@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("encargado@test.com", "Clave123!", UserRole.encargado)
-    jefe_token = await _login(client, "jefe3@test.com", "Clave123!")
-    encargado_token = await _login(client, "encargado@test.com", "Clave123!")
+    await _create_user("jefe3@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("encargado@test.com", "Clave1234!", UserRole.encargado)
+    jefe_token = await _login(client, "jefe3@test.com", "Clave1234!")
+    encargado_token = await _login(client, "encargado@test.com", "Clave1234!")
 
     forbidden = await client.get("/api/v1/reports/audit", headers=_auth(encargado_token))
     assert forbidden.status_code == 403
@@ -159,8 +159,8 @@ async def test_audit_report_resolves_entity_label_for_user_photo_update(client):
     foto que se cambió. Ahora el reporte resuelve un nombre legible para
     las entidades que sí se auditan (user/tool/toolbox).
     """
-    await _create_user("jefe4@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe4@test.com", "Clave123!")
+    await _create_user("jefe4@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe4@test.com", "Clave1234!")
     jefe_id = (await client.get("/api/v1/auth/me", headers=_auth(jefe_token))).json()["id"]
 
     photo = await client.post(

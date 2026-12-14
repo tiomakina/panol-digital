@@ -11,7 +11,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Test", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -34,10 +34,10 @@ def _fake_png() -> bytes:
 
 
 async def test_economic_values_hidden_from_non_jefe(client):
-    await _create_user("jefe_val@test.com", "Clave123!", UserRole.jefe)
-    await _create_user("meca_val@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_val@test.com", "Clave123!")
-    meca_token = await _login(client, "meca_val@test.com", "Clave123!")
+    await _create_user("jefe_val@test.com", "Clave1234!", UserRole.jefe)
+    await _create_user("meca_val@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_val@test.com", "Clave1234!")
+    meca_token = await _login(client, "meca_val@test.com", "Clave1234!")
 
     created = await client.post(
         "/api/v1/tools",
@@ -76,8 +76,8 @@ async def test_economic_values_hidden_from_non_jefe(client):
 
 
 async def test_download_example_csv(client):
-    await _create_user("meca_ex@test.com", "Clave123!", UserRole.mecanico)
-    token = await _login(client, "meca_ex@test.com", "Clave123!")
+    await _create_user("meca_ex@test.com", "Clave1234!", UserRole.mecanico)
+    token = await _login(client, "meca_ex@test.com", "Clave1234!")
 
     res = await client.get("/api/v1/tools/import/example", headers=_auth(token))
     assert res.status_code == 200
@@ -93,8 +93,8 @@ async def test_product_code_and_multiple_serials(client):
     herramientas pueden compartir product_code con distinto serial_number
     (esto es lo que habilita "duplicar herramienta" desde la UI).
     """
-    await _create_user("encargado_pc@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_pc@test.com", "Clave123!")
+    await _create_user("encargado_pc@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_pc@test.com", "Clave1234!")
 
     unit1 = await client.post(
         "/api/v1/tools",
@@ -121,8 +121,8 @@ async def test_product_code_and_multiple_serials(client):
 
 
 async def test_purchase_document_folio_and_upload(client):
-    await _create_user("encargado_doc@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_doc@test.com", "Clave123!")
+    await _create_user("encargado_doc@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_doc@test.com", "Clave1234!")
 
     created = await client.post(
         "/api/v1/tools",
@@ -150,8 +150,8 @@ async def test_purchase_document_folio_and_upload(client):
 
 
 async def test_provider_rut(client):
-    await _create_user("jefe_rut@test.com", "Clave123!", UserRole.jefe)
-    token = await _login(client, "jefe_rut@test.com", "Clave123!")
+    await _create_user("jefe_rut@test.com", "Clave1234!", UserRole.jefe)
+    token = await _login(client, "jefe_rut@test.com", "Clave1234!")
 
     created = await client.post(
         "/api/v1/lookups/providers",

@@ -12,7 +12,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user(email: str, password: str, role: UserRole, full_name: str = "Test") -> int:
     async with AsyncSessionLocal() as db:
-        user = User(email=email, rut=fake_rut(email), full_name=full_name, role=role, hashed_password=hash_password(password))
+        user = User(email=email, rut=fake_rut(email), full_name=full_name, role=role, hashed_password=hash_password(password), tenant_id="test")
         db.add(user)
         await db.commit()
         await db.refresh(user)
@@ -30,12 +30,12 @@ def _auth(token: str) -> dict:
 
 
 async def test_send_to_maintenance_removes_from_toolbox_and_updates_status(client):
-    await _create_user("jefe_mt@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_mt@test.com", "Clave123!")
+    await _create_user("jefe_mt@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_mt@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        tool = Tool(name="Amoladora", status=ToolStatus.en_caja)
-        toolbox = Toolbox(name="Caja QA")
+        tool = Tool(name="Amoladora", tenant_id="test", status=ToolStatus.en_caja)
+        toolbox = Toolbox(name="Caja QA", tenant_id="test")
         db.add_all([tool, toolbox])
         await db.flush()
         db.add(ToolboxItem(toolbox_id=toolbox.id, tool_id=tool.id))
@@ -68,11 +68,11 @@ async def test_send_to_maintenance_removes_from_toolbox_and_updates_status(clien
 
 
 async def test_resolve_maintenance_resuelto_vs_sin_solucion(client):
-    await _create_user("jefe_mt2@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_mt2@test.com", "Clave123!")
+    await _create_user("jefe_mt2@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_mt2@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        tool = Tool(name="Sierra", status=ToolStatus.disponible)
+        tool = Tool(name="Sierra", tenant_id="test", status=ToolStatus.disponible)
         db.add(tool)
         await db.commit()
         await db.refresh(tool)
@@ -104,12 +104,12 @@ async def test_resolve_maintenance_resuelto_vs_sin_solucion(client):
 
 
 async def test_sin_solucion_stays_in_maintenance_until_decommissioned(client):
-    await _create_user("jefe_mt3@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe_mt3@test.com", "Clave123!")
-    authorizer_id = await _create_user("gerente@test.com", "Clave123!", UserRole.jefe, "Gerente General")
+    await _create_user("jefe_mt3@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe_mt3@test.com", "Clave1234!")
+    authorizer_id = await _create_user("gerente@test.com", "Clave1234!", UserRole.jefe, "Gerente General")
 
     async with AsyncSessionLocal() as db:
-        tool = Tool(name="Compresor", status=ToolStatus.disponible)
+        tool = Tool(name="Compresor", tenant_id="test", status=ToolStatus.disponible)
         db.add(tool)
         await db.commit()
         await db.refresh(tool)
@@ -144,12 +144,12 @@ async def test_sin_solucion_stays_in_maintenance_until_decommissioned(client):
 
 
 async def test_decommission_requires_jefe_and_blocks_loaned_tools(client):
-    await _create_user("encargado_mt@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_mt@test.com", "Clave123!", UserRole.mecanico)
-    encargado_token = await _login(client, "encargado_mt@test.com", "Clave123!")
+    await _create_user("encargado_mt@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_mt@test.com", "Clave1234!", UserRole.mecanico)
+    encargado_token = await _login(client, "encargado_mt@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        tool = Tool(name="Nivel", status=ToolStatus.prestado)
+        tool = Tool(name="Nivel", tenant_id="test", status=ToolStatus.prestado)
         db.add(tool)
         await db.commit()
         await db.refresh(tool)
@@ -171,17 +171,17 @@ async def test_damaged_return_creates_maintenance_record(client):
     cambiarle el status a la herramienta (si no, queda "mantenimiento"
     sin nada que lo explique).
     """
-    jefe_id = await _create_user("jefe_mt4@test.com", "Clave123!", UserRole.jefe)
-    mecanico_id = await _create_user("meca_mt4@test.com", "Clave123!", UserRole.mecanico)
-    jefe_token = await _login(client, "jefe_mt4@test.com", "Clave123!")
+    jefe_id = await _create_user("jefe_mt4@test.com", "Clave1234!", UserRole.jefe)
+    mecanico_id = await _create_user("meca_mt4@test.com", "Clave1234!", UserRole.mecanico)
+    jefe_token = await _login(client, "jefe_mt4@test.com", "Clave1234!")
 
     async with AsyncSessionLocal() as db:
-        tool = Tool(name="Rotomartillo", status=ToolStatus.prestado)
+        tool = Tool(name="Rotomartillo", tenant_id="test", status=ToolStatus.prestado)
         db.add(tool)
         await db.flush()
         loan = Loan(
             tool_id=tool.id, borrower_id=mecanico_id, issued_by_id=jefe_id,
-            due_date=date.today(), status=LoanStatus.activo,
+            due_date=date.today(), status=LoanStatus.activo, tenant_id="test",
         )
         db.add(loan)
         await db.commit()
@@ -219,7 +219,7 @@ def _fake_pdf() -> bytes:
 
 async def _send_tool_to_maintenance(client, token: str, tool_name: str = "Multímetro") -> tuple[int, int]:
     async with AsyncSessionLocal() as db:
-        tool = Tool(name=tool_name, status=ToolStatus.disponible)
+        tool = Tool(name=tool_name, tenant_id="test", status=ToolStatus.disponible)
         db.add(tool)
         await db.commit()
         await db.refresh(tool)
@@ -237,8 +237,8 @@ async def test_upload_multiple_documents_image_and_pdf(client):
     Un mismo registro tiene que poder acumular varios comprobantes (antes
     la segunda subida pisaba a la primera), y aceptar tanto imagen como PDF.
     """
-    await _create_user("encargado_doc@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_doc@test.com", "Clave123!")
+    await _create_user("encargado_doc@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_doc@test.com", "Clave1234!")
     _, record_id = await _send_tool_to_maintenance(client, token)
 
     up1 = await client.post(
@@ -265,8 +265,8 @@ async def test_upload_multiple_documents_image_and_pdf(client):
 
 
 async def test_reject_invalid_document_file(client):
-    await _create_user("encargado_doc2@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_doc2@test.com", "Clave123!")
+    await _create_user("encargado_doc2@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_doc2@test.com", "Clave1234!")
     _, record_id = await _send_tool_to_maintenance(client, token)
 
     bad = await client.post(
@@ -278,10 +278,10 @@ async def test_reject_invalid_document_file(client):
 
 
 async def test_mecanico_cannot_upload_or_delete_documents(client):
-    await _create_user("encargado_doc3@test.com", "Clave123!", UserRole.encargado)
-    await _create_user("meca_doc@test.com", "Clave123!", UserRole.mecanico)
-    encargado_token = await _login(client, "encargado_doc3@test.com", "Clave123!")
-    meca_token = await _login(client, "meca_doc@test.com", "Clave123!")
+    await _create_user("encargado_doc3@test.com", "Clave1234!", UserRole.encargado)
+    await _create_user("meca_doc@test.com", "Clave1234!", UserRole.mecanico)
+    encargado_token = await _login(client, "encargado_doc3@test.com", "Clave1234!")
+    meca_token = await _login(client, "meca_doc@test.com", "Clave1234!")
     _, record_id = await _send_tool_to_maintenance(client, encargado_token)
 
     forbidden_upload = await client.post(
@@ -298,8 +298,8 @@ async def test_mecanico_cannot_upload_or_delete_documents(client):
 
 
 async def test_delete_maintenance_document(client):
-    await _create_user("encargado_doc4@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_doc4@test.com", "Clave123!")
+    await _create_user("encargado_doc4@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_doc4@test.com", "Clave1234!")
     _, record_id = await _send_tool_to_maintenance(client, token)
 
     uploaded = await client.post(
@@ -318,8 +318,8 @@ async def test_delete_maintenance_document(client):
 
 
 async def test_document_title_and_note(client):
-    await _create_user("encargado_doc5@test.com", "Clave123!", UserRole.encargado)
-    token = await _login(client, "encargado_doc5@test.com", "Clave123!")
+    await _create_user("encargado_doc5@test.com", "Clave1234!", UserRole.encargado)
+    token = await _login(client, "encargado_doc5@test.com", "Clave1234!")
     _, record_id = await _send_tool_to_maintenance(client, token)
 
     uploaded = await client.post(

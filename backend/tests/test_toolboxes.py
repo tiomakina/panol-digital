@@ -7,7 +7,7 @@ from rut_test_helper import fake_rut
 
 async def _create_user_full(email: str, password: str, role: UserRole, full_name: str = "Seed") -> int:
     async with AsyncSessionLocal() as db:
-        user = User(email=email, rut=fake_rut(email), full_name=full_name, role=role, hashed_password=hash_password(password))
+        user = User(email=email, rut=fake_rut(email), full_name=full_name, role=role, hashed_password=hash_password(password), tenant_id="test")
         db.add(user)
         await db.commit()
         await db.refresh(user)
@@ -16,7 +16,7 @@ async def _create_user_full(email: str, password: str, role: UserRole, full_name
 
 async def _create_user(email: str, password: str, role: UserRole) -> None:
     async with AsyncSessionLocal() as db:
-        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password)))
+        db.add(User(email=email, rut=fake_rut(email), full_name="Seed", role=role, hashed_password=hash_password(password), tenant_id="test"))
         await db.commit()
 
 
@@ -31,8 +31,8 @@ def _auth(token: str) -> dict:
 
 
 async def test_toolbox_lifecycle(client):
-    await _create_user("jefe@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe@test.com", "Clave123!")
+    await _create_user("jefe@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe@test.com", "Clave1234!")
 
     tool1 = (await client.post(
         "/api/v1/tools", json={"name": "Martillo"}, headers=_auth(jefe_token)
@@ -91,9 +91,9 @@ async def test_toolbox_lifecycle(client):
 
 
 async def test_toolbox_responsible_mechanic(client):
-    await _create_user_full("jefe2@test.com", "Clave123!", UserRole.jefe)
-    jefe_token = await _login(client, "jefe2@test.com", "Clave123!")
-    mecanico_id = await _create_user_full("meca@test.com", "Clave123!", UserRole.mecanico, "Juan Mecánico")
+    await _create_user_full("jefe2@test.com", "Clave1234!", UserRole.jefe)
+    jefe_token = await _login(client, "jefe2@test.com", "Clave1234!")
+    mecanico_id = await _create_user_full("meca@test.com", "Clave1234!", UserRole.mecanico, "Juan Mecánico")
 
     # Crear con responsable asignado desde el inicio
     created = await client.post(
@@ -115,7 +115,7 @@ async def test_toolbox_responsible_mechanic(client):
     assert invalid.status_code == 404
 
     # Reasignar el responsable vía update
-    other_id = await _create_user_full("meca2@test.com", "Clave123!", UserRole.mecanico, "Ana Mecánica")
+    other_id = await _create_user_full("meca2@test.com", "Clave1234!", UserRole.mecanico, "Ana Mecánica")
     updated = await client.put(
         f"/api/v1/toolboxes/{box['id']}",
         json={"responsible_user_id": other_id},
