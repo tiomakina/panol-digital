@@ -6,7 +6,7 @@ dev:
 
 # Tests
 test:
-	cd backend && pytest tests/ -v --asyncio-mode=auto
+	cd backend && pip install -q -r requirements.txt && pytest tests/ -v --asyncio-mode=auto
 
 # Migraciones
 migrate:
